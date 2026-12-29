@@ -13,7 +13,6 @@ const pretty = (date:string|null) => date ? parseISO(date).toLocaleDateString(un
 
 export function PacePlanner(){
   const store=useStore()
-  const router=useRouter()
   if(!store.hydrated)return <Card>Reading saved progress on this device…</Card>
   return <PaceForm key={store.pace?.extraDays.join(',')+'|'+store.pace?.paperDays.join(',')} />
 }
@@ -41,16 +40,16 @@ function PaceForm(){
       {found ? (
         <div className="mt-3 space-y-2 rounded-xl bg-sage-soft/50 p-3 text-sm">
           <p>Last recorded instruction: <b>{label(found.last)}</b> · {pretty(found.date)}.</p>
-          {found.rows.map(row=><p key={row.id}><b>{row.name}:</b> {row.done.length?row.done.join(', '):'no core checkmarks'}{row.missing.length? ` · still to check: ${row.missing.join(', ')}`:' · core recorded'}</p>)}
-          <p>{found.allCore?'Core work was checked. Continue with the next lesson.':'Finish the unchecked work in this block first.'} {found.atEnd?'The final core block is recorded.':''}</p>
+          {found.rows.map(row=><p key={row.id}><b>{row.name}:</b> {row.done.length?row.done.join(', '):'no core checkmarks'}{row.missing.length? ` · still to check: ${row.missing.join(', ')}`:' · required work recorded'}</p>)}
+          <p>{found.allCore?'Required work was checked. Continue with the next lesson.':'Finish the unchecked work in this block first.'} {found.atEnd?'The final core block is recorded.':''}</p>
           <label className="flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-1 size-5 accent-[var(--primary)]" checked={recover} onChange={e=>setRecover(e.target.checked)} /> Move from {label(store.pointer)} to {label(found.next)} using these records</label>
         </div>
-      ):<p className="mt-2 rounded-xl bg-muted p-3 text-sm">No core lesson checkmarks were found on this device. No week will be guessed or moved. If another browser has your records, open this page there or restore a backup in Settings.</p>}
+      ):<p className="mt-2 rounded-xl bg-muted p-3 text-sm">No academic lesson checkmarks were found on this device. No week will be guessed or moved. If another browser has your records, open this page there or restore a backup in Settings.</p>}
       {store.pace?.recovered && <button type="button" onClick={()=>{store.undoRecovery();router.push('/')}} className="mt-2 text-sm font-semibold text-primary underline">Undo recovered position (keep all work)</button>}
     </div>
     <div className="border-t border-border pt-3">
       <h3 className="font-bold">Choose your heavier days</h3>
-      <p className="text-sm text-muted-foreground">A second short teaching block after a break, only when the first is finished. No missed lessons are marked done, and you can stop after one.</p>
+      <p className="text-sm text-muted-foreground">One extra core lesson block after a break, only when the first is finished. Pick a day when an adult is available. No missed lessons are marked done, and you can stop after one.</p>
       <div className="mt-2 flex flex-wrap gap-2">{school.map(d=><button type="button" key={d} aria-pressed={extras.includes(d)} onClick={()=>setExtras(toggle(extras,d,2))} className={`rounded-lg border px-3 py-2 text-sm font-bold ${extras.includes(d)?'bg-primary text-primary-foreground':'border-border'}`}>{WEEKDAY_LABELS[d]}</button>)}</div>
       <p className="mt-2 text-sm"><b>{weeks+chosen.length} lesson blocks per week</b> at this pace (normally {weeks}). Estimated finish: <b>{pretty(finish)}</b>; without extra blocks: {pretty(normal)}. Dates assume the saved breaks and every scheduled block is completed.</p>
     </div>

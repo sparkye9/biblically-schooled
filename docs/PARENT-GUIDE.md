@@ -30,7 +30,7 @@
 - Career selections and project checkmarks save to this device with the existing family backup; no account, online publishing, extra subscriptions or medical advice are required.
 
 ## Recover your place and teach at a faster pace
-Open **We're starting again → Resume from recorded progress** in the browser where you normally teach. The planner finds the furthest saved real academic checkmark for the active learners, shows missing core subjects, and offers the partial block or the next block if everyone completed core work. If there are no records, it does not guess. Confirm the move; undo it any time without deleting records.
+Open **We're starting again → Resume from recorded progress** in the browser where you normally teach. The planner finds the furthest saved real academic checkmark for the active learners, shows missing required subjects for the recorded day mode, and offers the partial block or the next block if everyone completed required work. If there are no records, it does not guess. Confirm the move; undo it any time without deleting records.
 
 Choose zero, one or two heavier school days for a second sequential curriculum block (Wednesday co-op, weekends off and breaks stay as scheduled). The projected date and upcoming blocks update. In this mode, Today keeps incomplete work at the same position overnight. Finish all required tasks and explicitly finish a block before moving ahead; on a heavier day you may finish the first and skip the extra. The second block is standard core work and profile supports without another enrichment block. Adjust the pace whenever needed.
 

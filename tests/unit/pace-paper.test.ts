@@ -38,11 +38,14 @@ describe('Saved recovery and adjustable pace',()=>{
     expect(rollover(next,'2026-12-30').pointer).toBe(30)
     expect(undoRecovery(next).pointer).toBe(72)
   })
-  it('advances one position only when all active learners have core checkmarks',()=>{
+  it('advances one position only when all active learners have recorded required work',()=>{
     let s=base()
     for(const sub of ['bible','literacy','math'])s=withCore(s,43,sub)
-    expect(discoverResume(s)?.next).toBe(44)
-    expect(discoverResume(s)?.allCore).toBe(true)
+    expect(discoverResume(s)?.next).toBe(43) // profile handwriting/language still unchecked
+    expect(discoverResume(s)?.allCore).toBe(false)
+    const minimum={...s,dayLog:{...s.dayLog,43:{date:'2026-10-22',mode:'minimum' as const,easy:false}}}
+    expect(discoverResume(minimum)?.next).toBe(44)
+    expect(discoverResume(minimum)?.allCore).toBe(true)
   })
   it('never advances an unfinished block; closes the day after planned blocks or skipping the extra',()=>{
     let s=applyPace(base(),date,[2,4],[2,4,5],false)

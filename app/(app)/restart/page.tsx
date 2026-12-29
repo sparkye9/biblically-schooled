@@ -48,7 +48,7 @@ export default function RestartPage() {
           )}{' '}
           You’re on <b>Week {here.week}, Day {here.day + 1}</b> — {getBibleWeek(here.week).title}.
         </p>
-        <p className="mt-1 text-muted-foreground">Your first day back will be set to a Minimum day (about 20 minutes). You can change it on Today.</p>
+        <p className="mt-1 text-muted-foreground">Use the gentle review option for a Minimum day, or the recovery planner to set a standard day and a new pace.</p>
       </Card>
 
       <PacePlanner />

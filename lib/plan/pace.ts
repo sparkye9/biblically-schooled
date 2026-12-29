@@ -1,4 +1,4 @@
-import type { DayMode } from '../curriculum/types'
+import {lessonsFor,pathwayFor} from './day-plan'
 import { addDays, dayKindOn, isoDate, parseISO, positionOf, TOTAL_LESSON_DAYS, type Break, type WeeklySchedule } from './schedule'
 import type { FamilyState, StoredChild } from '../state/types'
 
@@ -29,12 +29,16 @@ export function discoverResume(state: FamilyState) {
   })
   if (!records.length) return null
   const last = Math.max(...records.map(r => r.index))
-  const rows = children.map(child => ({
-    name: child.name,
-    id: child.id,
-    done: CORE.filter(subject => !!state.completions[`${last}|${child.id}|${subject}`]),
-    missing: CORE.filter(subject => !state.completions[`${last}|${child.id}|${subject}`]),
-  }))
+  const pos = positionOf(last)
+  const entries = Object.entries(state.completions).filter(([key,c])=>validRecord(key)?.index===last && c?.date)
+  // Respect short-day records; otherwise keep profile-required handwriting and
+  // language in the prior block rather than silently stepping past them.
+  const mode = state.dayLog[last]?.mode ?? entries.find(([key])=>ids.has(validRecord(key)?.id??''))?.[1].mode ?? 'standard'
+  const rows = children.map(child => {
+    const required = lessonsFor({id:child.id,name:child.name,color:child.color,grade:pathwayFor(child.gradeBand),adjust:child.adjust,profile:child.profile},pos.week,pos.day)
+      .filter(l=>l.minutes[mode]>0).map(l=>l.subject)
+    return {name:child.name,id:child.id,done:required.filter(subject=>!!state.completions[`${last}|${child.id}|${subject}`]),missing:required.filter(subject=>!state.completions[`${last}|${child.id}|${subject}`])}
+  })
   const allCore = rows.length > 0 && rows.every(row => !row.missing.length)
   const date = records.filter(r => r.index === last).map(r => r.date).sort().at(-1)!
   return { last, date, rows, allCore, next: Math.min(TOTAL_LESSON_DAYS - 1,last + (allCore ? 1 : 0)), atEnd: last === TOTAL_LESSON_DAYS - 1 && allCore }
