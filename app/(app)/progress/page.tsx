@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { CAREER_LABELS, careerKey, careerProject, isCareerTrack } from '@/lib/curriculum/careers'
 import { skillsForGrade } from '@/lib/curriculum/skills'
 import type { SkillTrack } from '@/lib/curriculum/types'
 import { positionOf } from '@/lib/plan/schedule'
@@ -21,7 +22,7 @@ const TONE: Record<SkillStatus, string> = {
 export default function ProgressPage() {
   const store = useStore()
   const [childId, setChildId] = useState(store.childrenInView[0]?.id ?? '')
-  const child = store.children.find((c) => c.id === childId) ?? store.childrenInView[0]
+  const child = store.childrenInView.find((c) => c.id === childId) ?? store.childrenInView[0]
   const [week, setWeek] = useState(positionOf(store.pointer).week)
   const [track, setTrack] = useState<SkillTrack>('literacy')
   if (!child) return <PageHeader title="Progress" description="Add a learner on the Students page." />
@@ -32,8 +33,9 @@ export default function ProgressPage() {
     ...((learner.profile?.handwriting ?? (learner.grade === 'pre-k' || learner.grade === 'k')) && learner.grade !== '1st' ? (['handwriting'] as const) : []),
     ...(learner.profile?.languageBuilding ? (['language'] as const) : []),
   ]
-  const gradeFor = track === 'math' ? (child.adjust?.mathGrade ?? learner.grade) : track === 'language' ? '1st' : (child.adjust?.literacyGrade ?? learner.grade)
-  const reach = Math.max(week, positionOf(store.pointer).week) + 1
+  const gradeFor = track === 'math' ? (child.adjust?.mathGrade ?? learner.grade) : track === 'language' ? '1st' : track === 'handwriting' ? learner.grade : (child.adjust?.literacyGrade ?? learner.grade)
+  const offset = track === 'literacy' ? child.adjust?.literacyOffset ?? 0 : track === 'math' ? child.adjust?.mathOffset ?? 0 : 0
+  const reach = Math.max(1, Math.min(36, Math.max(week, positionOf(store.pointer).week) + offset + 1))
   const skills = skillsForGrade(gradeFor).filter((s) => s.track === track && (track === 'language' || s.week <= reach))
   const summary = logic.weeklySummary(store, child.id, week)
   const counts = SKILL_STATUSES.map((st) => ({ ...st, n: skills.filter((s) => logic.skillStatusOf(store, child.id, s.id) === st.id).length }))
@@ -148,6 +150,14 @@ export default function ProgressPage() {
         </Card>
       )}
 
+      {isCareerTrack(child.careerTrack) && (
+        <Card>
+          <h2 className="font-serif text-lg font-semibold">{CAREER_LABELS[child.careerTrack]} exploration</h2>
+          <p className="mt-1 text-sm">{careerProject(child.careerTrack, learner.grade, week).title} · Week {week}</p>
+          <p className="text-sm text-muted-foreground">{store.careerDone?.[careerKey(child.id, child.careerTrack, week)] ? `Project recorded on ${store.careerDone[careerKey(child.id, child.careerTrack, week)]}` : 'No project completion recorded this week.'}</p>
+          <p className="mt-1 text-xs text-muted-foreground">A completed project is practice, not demonstrated mastery. Keep drawings or notes as actual work samples.</p>
+        </Card>
+      )}
       <Notes childId={child.id} week={week} />
     </div>
   )

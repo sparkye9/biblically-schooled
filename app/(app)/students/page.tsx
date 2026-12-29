@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus, Smile, Trash2 } from 'lucide-react'
+import { CAREER_LABELS, isCareerTrack } from '@/lib/curriculum/careers'
 import type { Grade } from '@/lib/curriculum/types'
 import { pathwayFor, type LearningProfile } from '@/lib/plan/day-plan'
 import { positionOf } from '@/lib/plan/schedule'
@@ -20,6 +21,7 @@ export default function StudentsPage() {
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={`${store.childrenInView.length} learner${store.childrenInView.length === 1 ? "" : "s"}, each on their own pathway`} title="Students" description="Each child follows their own pathway. Adjust the level or pace per subject — nothing assumes children at the same grade are identical." />
+      <CareerSetup />
       <div className="grid gap-4">
         {store.childrenInView.map((c) => (
           <StudentCard key={c.id} child={c} />
@@ -28,6 +30,45 @@ export default function StudentsPage() {
       <Deactivated />
       <AddStudent />
     </div>
+  )
+}
+
+/** A private setup link uses the fragment, so assignments are not sent to a
+ * server. Only active, visible learners and valid tracks can be applied. */
+function CareerSetup() {
+  const store = useStore()
+  const [fragment, setFragment] = useState('')
+  useEffect(() => {
+    const read = () => setFragment(window.location.hash.slice(1))
+    read()
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [])
+  const params = new URLSearchParams(fragment)
+  const assignments = store.childrenInView.flatMap(child => {
+    const track = params.get(child.id)
+    return isCareerTrack(track) ? [{ child, track }] : []
+  })
+  if (!store.hydrated || !assignments.length) return (
+    <Card className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm">Keep the child screen calm: one task at a time, with practice kept out of the way.</p>
+      <button type="button" onClick={() => store.childrenInView.forEach(child => store.updateChild(child.id, { lowDistraction: true }))} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold">Focus view for everyone</button>
+    </Card>
+  )
+  const clear = () => {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    setFragment('')
+  }
+  return (
+    <Card className="space-y-2 border-primary/40">
+      <h2 className="font-bold">Apply your personalized setup</h2>
+      <ul className="text-sm">{assignments.map(({child, track}) => <li key={child.id}>{child.name}: {CAREER_LABELS[track]} · focused kid view</li>)}</ul>
+      <p className="text-sm text-muted-foreground">This updates the selected learners only on this device. Previous lesson records and grade settings stay intact.</p>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => { assignments.forEach(({child, track}) => store.updateChild(child.id, { careerTrack: track, lowDistraction: true })); clear() }} className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Apply setup</button>
+        <button type="button" onClick={clear} className="rounded-lg border border-border px-4 py-2 text-sm font-bold">Cancel</button>
+      </div>
+    </Card>
   )
 }
 
@@ -96,6 +137,17 @@ function StudentCard({ child }: { child: StoredChild }) {
       </div>
 
       <ProfileToggles child={child} />
+
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <label className="grid gap-1 text-sm font-bold">
+          Career exploration for {child.name}
+          <select value={child.careerTrack ?? ''} onChange={(e) => store.updateChild(child.id, { careerTrack: isCareerTrack(e.target.value) ? e.target.value : undefined })} className="rounded-lg border border-border bg-card px-3 py-2 font-normal">
+            <option value="">Not selected</option>
+            {Object.entries(CAREER_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <p className="mt-1 text-xs text-muted-foreground">One age-appropriate project a week, after core work. Change anytime; this is exploration, not a fixed career.</p>
+      </div>
 
       <div className="mt-4">
         <p className="text-sm font-bold">Learning supports (reminders on Today and in kid view)</p>

@@ -27,10 +27,13 @@ import { sheetForIndex } from '@/lib/worksheets/daily-review'
 import * as logic from '@/lib/state/logic'
 import { cn } from '@/lib/utils'
 import { Card, ChildAvatar, DoneBox, Pill, ProgressBar, Section } from '@/components/primitives'
+import { CareerPracticeGroup } from '@/components/career-practice'
+import { RecoveryPanel } from '@/components/recovery-panel'
 import { ActivityBadge, SUBJECT_META, SubjectIcon, TeachingGuideView } from '@/components/teaching-guide'
 
 export default function TodayPage() {
   const store = useStore()
+  const [focusChild, setFocusChild] = useState<string | null>(null)
   const today = useTodayPlan()
   const { plan } = today
   const { mode, easy } = logic.modeFor(store, store.todayIso)
@@ -126,6 +129,11 @@ export default function TodayPage() {
             </Card>
           )}
 
+          <details className="rounded-2xl border border-border bg-card p-3">
+            <summary className="cursor-pointer text-sm font-bold">Before teaching: materials and rotation</summary>
+            <div className="mt-3 grid gap-3 md:grid-cols-2"><MaterialsCard /><RotationCard /></div>
+          </details>
+
           {/* ── Bible: shared family lesson ── */}
           <BibleCard />
 
@@ -137,21 +145,29 @@ export default function TodayPage() {
             </>
           ) : (
             <Section title="Each child’s work">
+              <div className="mb-3 flex flex-wrap gap-2" aria-label="Choose a learner to focus on">
+                <button type="button" aria-pressed={focusChild === null} onClick={() => setFocusChild(null)} className={cn('rounded-full border px-3 py-2 text-sm font-bold', focusChild === null ? 'bg-primary text-primary-foreground' : 'border-border bg-card')}>Everyone</button>
+                {plan.children.map(({learner}) => <button type="button" key={learner.id} aria-pressed={focusChild === learner.id} onClick={() => setFocusChild(learner.id)} className={cn('rounded-full border px-3 py-2 text-sm font-bold', focusChild === learner.id ? 'bg-primary text-primary-foreground' : 'border-border bg-card')}>{learner.name}</button>)}
+              </div>
               <div className="grid gap-4">
-                {groupChildren(plan.children).map((g) => (
-                  <ChildGroupCard key={g.map((c) => c.learner.id).join('-')} group={g} />
+                {plan.children.filter(c => !focusChild || !plan.children.some(p => p.learner.id === focusChild) || c.learner.id === focusChild).map(c => (
+                  <ChildGroupCard key={c.learner.id} group={[c]} familyWeek={plan.position.week} />
                 ))}
               </div>
             </Section>
           )}
 
-          {plan.enrichments.map((e, i) => e.activity && <EnrichmentCard key={e.kind} index={i} />)}
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <MaterialsCard />
-            <RotationCard />
-          </div>
-
+          {!today.welcomeBack && plan.mode !== 'minimum' && (
+            <>
+              <RecoveryPanel />
+              <CareerPracticeGroup children={store.childrenInView} week={plan.position.week} />
+              {plan.enrichments.some(e => e.activity) && <details className="rounded-2xl border border-border bg-card p-4">
+                <summary className="cursor-pointer font-bold">Optional enrichment & library</summary>
+                <div className="mt-3 space-y-3">{plan.enrichments.map((e, i) => e.activity && <EnrichmentCard key={e.kind} index={i} />)}</div>
+              </details>}
+            </>
+          )}
+          {plan.mode === 'minimum' && <Link href="/restart" className="block text-sm font-semibold text-primary underline">Need a catch-up plan?</Link>}
           <NeedsPracticeCard />
 
           {/* ── Finish ── */}
@@ -366,21 +382,7 @@ function TogetherCard({ subject, minutes }: { subject: 'literacy' | 'math'; minu
 
 // ───────────────────────── Per-child (Standard / Full) ─────────────────────────
 
-/** Children on exactly the same lessons (e.g. Seraiah & Amelia) share one card with separate checkboxes. */
-function groupChildren(children: ChildPlan[]): ChildPlan[][] {
-  const groups = new Map<string, ChildPlan[]>()
-  for (const c of children) {
-    // Children share a card only when every lesson (and its supports) is the same.
-    const sig = c.items
-      .filter((i) => i.lesson && i.subject !== 'bible')
-      .map((i) => `${i.lesson!.id}${i.lesson!.guide.supports ? '+supports' : ''}`)
-      .join('|')
-    groups.set(sig, [...(groups.get(sig) ?? []), c])
-  }
-  return [...groups.values()]
-}
-
-function ChildGroupCard({ group }: { group: ChildPlan[] }) {
+function ChildGroupCard({ group, familyWeek }: { group: ChildPlan[]; familyWeek: number }) {
   const store = useStore()
   const first = group[0]
   const items = first.items.filter((i) => i.lesson && i.subject !== 'bible')
@@ -418,7 +420,7 @@ function ChildGroupCard({ group }: { group: ChildPlan[] }) {
       )}
       <ul className="mt-3 divide-y divide-border">
         {items.map((item) => (
-          <LessonRow key={item.key} item={item} group={group} />
+          <LessonRow key={item.key} item={item} group={group} familyWeek={familyWeek} />
         ))}
         {custom.map((a) => (
           <li key={a.id} className="flex items-center gap-3 py-3">
@@ -438,7 +440,7 @@ function ChildGroupCard({ group }: { group: ChildPlan[] }) {
   )
 }
 
-function LessonRow({ item, group }: { item: PlanItem; group: ChildPlan[] }) {
+function LessonRow({ item, group, familyWeek }: { item: PlanItem; group: ChildPlan[]; familyWeek: number }) {
   const store = useStore()
   const [open, setOpen] = useState(false)
   const keyFor = (c: ChildPlan) => c.items.find((i) => i.subject === item.subject)!.key
@@ -464,14 +466,15 @@ function LessonRow({ item, group }: { item: PlanItem; group: ChildPlan[] }) {
             <ActivityBadge type={item.activity} className="normal-case tracking-normal" />
           </p>
           <p className="font-semibold">{item.title}</p>
-          <p className="text-sm text-muted-foreground">{lesson.guide.objective}</p>
+          <p className="text-sm">{lesson.childTask}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{lesson.guide.objective}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-3 py-1 text-xs font-bold text-primary">
               <ListChecks className="size-3.5" /> {open ? 'Hide guide' : 'How to teach'}
             </button>
             {item.printToday && lesson.worksheet && (
               <Link
-                href={`/print/packet?week=${lesson.week}&days=${lesson.day}&subjects=${item.subject}&children=${group.map((g) => g.learner.id).join(',')}`}
+                href={`/print/packet?week=${familyWeek}&days=${lesson.day}&subjects=${item.subject}&children=${group.map((g) => g.learner.id).join(',')}`}
                 className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-bold"
               >
                 <Printer className="size-3.5" /> Worksheet{group.length > 1 ? ` ×${group.length}` : ''}
@@ -481,6 +484,13 @@ function LessonRow({ item, group }: { item: PlanItem; group: ChildPlan[] }) {
           </div>
         </div>
       </div>
+      {(item.subject === 'literacy' || item.subject === 'math') && group.every(c => store.completions[keyFor(c)]) && (
+        <details className="mt-2 rounded-lg bg-sage-soft/35 p-2 text-sm">
+          <summary className="cursor-pointer font-semibold text-primary">Ready for a challenge?</summary>
+          <p className="mt-1">{lesson.guide.ifMastered}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Ask your child to explain or demonstrate the skill before increasing the level.</p>
+        </details>
+      )}
       {open && (
         <div className="mt-3 rounded-xl border border-border p-3">
           <TeachingGuideView guide={lesson.guide} />

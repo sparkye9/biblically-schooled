@@ -20,3 +20,11 @@
 - **Video day**: on a day you need a break, tap **I need an easy day → Videos for this week** (or This Week → Video day). Each child gets videos matched to that week's Bible story, letters, math, and science from vetted channels (Saddleback Kids, Suitcase Teachers, Jack Hartmann, Numberblocks, SciShow Kids). Preview a minute of anything new and turn off autoplay.
 - **Deactivate** a child (Students) or a whole household (Settings → Households) to hide them everywhere without deleting anything. Amelia and Damilola's homeschool are deactivated; reactivate them from Students → Deactivated.
 - **Back up** now and then: Settings → Backup.
+
+## Focused lessons, catch-up and career exploration
+
+- On **Today**, open materials/rotation if needed, do shared Bible, then choose a learner or Everyone. The core task is visible; teaching scripts and optional enrichment are folded away. After a reading or math lesson is checked, open its challenge only if your child is ready.
+- On **Students**, select a career for each child and enable the focused kid view (or tap Focus view for everyone). A career is exploratory: Doctor, Public speaker, or Journalist. Each offers eight age-level projects that spiral through the 36-week year, with a clear goal, check and optional stretch. Use one project per week, as an enrichment or after core work. Projects are completed separately and never advance the lesson pointer.
+- **Students → literacy pathway** can move an advanced reader forward without moving their handwriting out of their own grade. Math and reading can be adjusted separately. The per-subject worksheet links respect the family week and subject adjustment.
+- If lessons were missed, open **We're starting again** on Today or **Catch up without rushing**. Check one foundational skill per subject for each child before moving ahead. Missing records do not mean a child has not learned something. Review first, then resume the current pointer; mark a skill independent only after two independent demonstrations. Use the three-session reset as a rhythm, not a pile of overdue work.
+- Career selections and project checkmarks save to this device with the existing family backup; no account, online publishing, extra subscriptions or medical advice are required.
