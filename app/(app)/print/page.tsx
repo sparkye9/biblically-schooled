@@ -73,7 +73,7 @@ function PrintCenter() {
           <Printer className="size-6 text-primary" />
           <div className="min-w-0 flex-1">
             <p className="font-bold">One click: everything for Week {week}, all {store.childrenInView.length} learners</p>
-            <p className="text-sm text-muted-foreground">Pre-K pages print once for each Pre-K child, with their own name.</p>
+            <p className="text-sm text-muted-foreground">Each child gets their initial and the right name-writing line.</p>
           </div>
           <Link
             href={`/print/packet?week=${week}&children=${store.childrenInView.map((c) => c.id).join(',')}&subjects=bible,literacy,math,handwriting&days=0,1,2,3&overview=1&checklists=1&key=1&color=${store.printColor ? 1 : 0}`}
@@ -82,6 +82,9 @@ function PrintCenter() {
             Print my week
           </Link>
         </div>
+        <Link href={`/print/packet?week=${week}&children=${store.childrenInView.map(c=>c.id).join(',')}&subjects=bible,literacy,math,handwriting&days=0,1,2,3&paper=1&key=1`} className="mt-3 inline-flex rounded-lg border border-primary px-3 py-2 text-sm font-bold text-primary">
+          Print all Week {week} practice pages (including paper days)
+        </Link>
       </Card>
 
       <DailyReviewCard />
@@ -208,7 +211,7 @@ function LegacyArchive({ week }: { week: number }) {
       </button>
       {open && (
         <div className="mt-3 space-y-2 text-sm">
-          <p className="text-muted-foreground">These are the previous packets, kept for reference. The audit found repeated pages in many of them, so the new packets above are recommended.</p>
+          <p className="text-muted-foreground">These older packets are preserved only as an archive. They do not have the new trace/independent name-writing headers; use Print My Week or the complete paper-day practice pages above instead.</p>
           {store.children
             .filter((c) => PACKET_CHILD_FOLDER[c.id])
             .map((c) => (

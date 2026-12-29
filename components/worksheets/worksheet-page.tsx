@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import type { Grade } from '@/lib/curriculum/types'
+import { NamePractice } from './name-practice'
 import type { ShapeName } from '@/lib/curriculum/math'
 import { HandwritingLine } from './handwriting-row'
 import { COIN_VALUE, NAME_PLACEHOLDER, type Block, type Coin, type MixSection, type WorksheetSpec } from '@/lib/worksheets/types'
@@ -29,11 +31,17 @@ export function Pic({ name, size = 40, className }: { name: string; size?: numbe
 export function WorksheetPage({
   spec,
   studentName,
+  studentGrade,
+  practiceWeek,
+  traceWeeks,
   date,
   accent,
 }: {
   spec: WorksheetSpec
   studentName?: string
+  studentGrade?: Grade
+  practiceWeek?: number
+  traceWeeks?: number
   date?: string
   /** Optional CSS color for the header rule (off = pure black & white). */
   accent?: string
@@ -53,21 +61,19 @@ export function WorksheetPage({
             {spec.title}
           </h1>
         </div>
-        <div className="shrink-0 space-y-1 text-[13px]">
-          <p>
-            Name: <span className="inline-block min-w-[2.2in] border-b border-black px-1 font-semibold">{studentName ?? ''}</span>
-          </p>
-          <p>
-            Date: <span className="inline-block min-w-[2.2in] border-b border-black px-1">{date ?? ''}</span>
-          </p>
-        </div>
+        {studentName ? <NamePractice name={studentName} grade={studentGrade??spec.grade} week={practiceWeek??Math.max(1,spec.week)} traceWeeks={traceWeeks} date={date}/> : (
+          <div className="shrink-0 space-y-1 text-[13px]">
+            <p>Name: <span className="inline-block min-w-[2.2in] border-b border-black" /></p>
+            <p>Date: <span className="inline-block min-w-[2.2in] border-b border-black">{date??''}</span></p>
+          </div>
+        )}
       </header>
       <p className="mt-1 text-[11px] italic text-neutral-700">Skill: {spec.objective}</p>
       <div className="mt-2 rounded-md border border-black px-3 py-1.5 text-[14px] font-semibold">
         {spec.instructions}
         {spec.cutAndPaste && <span className="ml-2 text-[12px] font-normal">(You need scissors and glue.)</span>}
       </div>
-      <div data-ws-content className="mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+      <div data-ws-content className={cn("flex min-h-0 flex-1 flex-col overflow-hidden",studentName?"mt-2 gap-3":"mt-3 gap-4")}>
         {spec.blocks.map((b, i) => (
           <BlockView key={i} block={b} name={studentName} />
         ))}

@@ -83,7 +83,7 @@ function DadPacket(){
         {isCareerTrack(child.careerTrack)&&<p className="mt-3 text-[12px]"><b>Optional career activity:</b> {careerProject(child.careerTrack,learner.grade,pos.week).task}</p>}
         <div className="mt-4 h-[2in] rounded border border-black p-2 text-[12px]">Draw or write something you learned.</div>
       </section>
-      {sheets.map(spec=><WorksheetPage key={spec.id} spec={spec} studentName={child.name}/>)}
+      {sheets.map(spec=><WorksheetPage key={spec.id} spec={spec} studentName={child.name} studentGrade={learner.grade} practiceWeek={pos.week} traceWeeks={child.nameTraceWeeks}/>)}
     </div>)}
     {specs.length>0&&<AnswerKeyPage title={`Dad’s paper work · Week ${pos.week}, Day ${pos.day+1}`} specs={specs}/>}
     </div>)}

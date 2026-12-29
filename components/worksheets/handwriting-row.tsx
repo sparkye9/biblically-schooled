@@ -1,4 +1,4 @@
-import { GLYPHS, GLYPH_GAP, glyphWidth, startDirection, type Stroke } from '@/lib/curriculum/handwriting-glyphs'
+import { GLYPHS, GLYPH_GAP, glyphWidth, textWidth, startDirection, type Stroke } from '@/lib/curriculum/handwriting-glyphs'
 import type { HandwritingRow } from '@/lib/worksheets/types'
 
 /**
@@ -14,14 +14,15 @@ const SCALE = { lg: 0.78, md: 0.52 } as const
 /** Room on the left so the first letter's arrow is not clipped. */
 const PAD_X = 26
 
-export function HandwritingLine({ row, name, width = 720 }: { row: HandwritingRow; name?: string; /** viewBox width: 720 for a full line, 360 for a half-width box. */ width?: number }) {
-  const k = SCALE[row.size]
-  const top = 12
-  const h = Math.round(top + 145 * k + 6)
-  const y = (v: number) => top + v * k
+export function HandwritingLine({ row, name, width = 720, compact = false }: { row: HandwritingRow; name?: string; /** viewBox width: 720 for a full line, 360 for a half-width box. */ width?: number; compact?: boolean }) {
   const text = row.text.replace('{{NAME}}', name || 'My Name')
+  const k = compact ? Math.min(.31,(width-20)/Math.max(1,textWidth(text))) : SCALE[row.size]
+  const pad = compact ? 8 : PAD_X
+  const top = compact ? 3 : 12
+  const h = Math.round(top + 145 * k + (compact ? 2 : 6))
+  const y = (v: number) => top + v * k
   const glyphs: { ch: string; x: number }[] = []
-  let x = PAD_X / k
+  let x = pad / k
   for (const ch of text) {
     glyphs.push({ ch, x })
     x += glyphWidth(ch) + GLYPH_GAP
@@ -49,6 +50,7 @@ export function HandwritingLine({ row, name, width = 720 }: { row: HandwritingRo
               top={top}
               // Full stroke numbers and arrows on the first of each letter; later copies just get the starting dot.
               // Short copy models (a letter or two) show starting dots; words, names, and sentences stay clean.
+              compact={compact}
               mode={row.mode === 'copy' ? (glyphs.length <= 6 ? 'model' : 'plain') : row.mode === 'guided' ? (glyphs.findIndex((o) => o.ch === g.ch) === i ? 'guided' : 'start') : 'trace'}
             />
           ),
@@ -65,16 +67,16 @@ export function HandwritingLine({ row, name, width = 720 }: { row: HandwritingRo
   )
 }
 
-function Glyph({ strokes, ox, k, top, mode }: { strokes: Stroke[]; ox: number; k: number; top: number; mode: 'guided' | 'start' | 'trace' | 'model' | 'plain' }) {
+function Glyph({ strokes, ox, k, top, mode, compact = false }: { strokes: Stroke[]; ox: number; k: number; top: number; compact?:boolean; mode: 'guided' | 'start' | 'trace' | 'model' | 'plain' }) {
   const px = (p: [number, number]) => [(ox + p[0]) * k, top + p[1] * k] as const
   const dotted = mode !== 'model' && mode !== 'plain'
-  const width = mode === 'model' || mode === 'plain' ? 3.2 : 2.4
+  const width = compact ? 1.5 : mode === 'model' || mode === 'plain' ? 3.2 : 2.4
   return (
     <g>
       {strokes.map((s, i) => {
         if (s.length === 1) {
           const [cx, cy] = px(s[0])
-          return <circle key={i} cx={cx} cy={cy} r={dotted ? 2.6 : 3.2} fill={dotted ? 'none' : '#222'} stroke="#444" strokeWidth={1.4} />
+          return <circle key={i} cx={cx} cy={cy} r={compact ? 1.3 : dotted ? 2.6 : 3.2} fill={dotted ? 'none' : '#222'} stroke="#444" strokeWidth={1.4} />
         }
         const d = s.map((p, j) => `${j ? 'L' : 'M'}${px(p)[0].toFixed(1)} ${px(p)[1].toFixed(1)}`).join(' ')
         return (
@@ -86,7 +88,7 @@ function Glyph({ strokes, ox, k, top, mode }: { strokes: Stroke[]; ox: number; k
             strokeWidth={width}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeDasharray={dotted ? '0.1 6' : undefined}
+            strokeDasharray={dotted ? compact ? '0.1 3.6' : '0.1 6' : undefined}
           />
         )
       })}

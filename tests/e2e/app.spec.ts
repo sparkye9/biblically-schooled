@@ -110,7 +110,7 @@ test('print packet: every worksheet page renders fully, with pictures, and as a 
     const pages = [...document.querySelectorAll<HTMLElement>('[data-ws-page]')]
     return {
       count: pages.length,
-      names: pages.map((p) => p.querySelector('header')?.textContent ?? ''),
+      initials: pages.map((p) => p.querySelector('[data-student-initial]')?.getAttribute('data-student-initial') ?? ''),
       clipped: pages.filter((p) => {
         const c = p.querySelector<HTMLElement>('[data-ws-content]')!
         return c.scrollHeight > c.clientHeight + 2 || c.scrollWidth > c.clientWidth + 2
@@ -120,8 +120,8 @@ test('print packet: every worksheet page renders fully, with pictures, and as a 
   })
   // Per child per week — Pre-K 6 (incl. 2 handwriting), K 8 (incl. 2 handwriting), 1st 6; two Pre-K copies
   expect(report.count).toBe(6 + 6 + 8 + 6)
-  expect(report.names.filter((n) => n.includes('Seraiah')).length).toBe(6)
-  expect(report.names.filter((n) => n.includes('Amelia')).length).toBe(6)
+  expect(report.initials.filter((n) => n === 'S').length).toBe(6)
+  expect(report.initials.filter((n) => n === 'A').length).toBe(12)
   expect(report.clipped).toEqual([])
   expect(report.missing).toBe(0)
   await expect(page.getByText('Answer Key — Week 8')).toBeVisible()
@@ -310,4 +310,26 @@ test('recover saved partial learning, choose paper/extra days, and print level-m
   await page.getByRole('button',{name:'Finish block & start next'}).click()
   await expect(page.getByText('Block 2 of 2 today')).toBeVisible()
   await expect(page.getByText(/Week 8 · Day 4 of 4/)).toBeVisible()
+})
+
+test('name headers trace only through the chosen family week, then leave an empty line',async({page})=>{
+  await fresh(page)
+  for(const [id,initial,last] of [['c-seraiah','S',20],['c-olori','O',5],['c-alijah','A',0]] as const){
+    for(const week of [...new Set([1,Math.max(1,last),Math.max(1,last+1),36])]){
+      await page.goto(`/print/packet?week=${week}&children=${id}&days=1&subjects=bible,literacy,math,handwriting&key=0`)
+      const header=page.locator('[data-name-practice]').first()
+      await expect(header).toHaveAttribute('data-student-initial',initial)
+      await expect(header).toHaveAttribute('data-name-week',String(week))
+      await expect(header).toHaveAttribute('data-name-practice',week<=last?'trace':'write')
+      if(week>last)expect(await header.locator('svg path').count()).toBe(0)
+    }
+  }
+  // A child reading above grade still has their own name-writing schedule.
+  await page.goto('/students')
+  await page.getByLabel('Seraiah literacy level').selectOption('1st')
+  await page.goto('/print/packet?week=20&children=c-seraiah&days=1&subjects=literacy&key=0')
+  await expect(page.locator('[data-name-practice]').first()).toHaveAttribute('data-name-practice','trace')
+  await expect(page.locator('[data-name-practice]').first()).toHaveAttribute('data-name-week','20')
+  await page.goto('/print/review?children=c-seraiah&from=28&to=28&level=challenge&key=0')
+  await expect(page.locator('[data-name-practice]').first()).toHaveAttribute('data-name-practice','write')
 })

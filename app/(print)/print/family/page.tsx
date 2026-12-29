@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { FAMILY_LESSONS } from '@/lib/curriculum/family'
+import { positionOf } from '@/lib/plan/schedule'
 import { pathwayFor } from '@/lib/plan/day-plan'
 import { useStore } from '@/lib/store'
 import type { WorksheetSpec } from '@/lib/worksheets/types'
@@ -55,7 +56,7 @@ function FamilyPrint() {
           answerKey: ['There are no wrong answers.'],
           activity: 'Feelings page',
         }
-        return <WorksheetPage key={c.id} spec={spec} studentName={c.name} />
+        return <WorksheetPage key={c.id} spec={spec} studentName={c.name} studentGrade={pathwayFor(c.gradeBand)} practiceWeek={positionOf(store.pointer).week} traceWeeks={c.nameTraceWeeks} />
       })}
     </div>
   )
