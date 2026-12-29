@@ -1,3 +1,4 @@
+import type { CareerTrack } from '../curriculum/careers'
 import type { DayMode } from '../curriculum/types'
 import type { LearnerAdjustments, LearningProfile } from '../plan/day-plan'
 import type { Break, WeeklySchedule } from '../plan/schedule'
@@ -47,6 +48,8 @@ export interface StoredChild extends Child {
   profile?: LearningProfile
   /** false = deactivated: hidden from Today, planning, printing, and pickers; progress and records kept. */
   active?: boolean
+  /** Optional career exploration chosen by the parent; stored on this device. */
+  careerTrack?: CareerTrack
 }
 
 export const SUPPORT_OPTIONS = [
@@ -116,6 +119,8 @@ export interface FamilyState {
   restarts: RestartEvent[]
   /** Family Learning module progress: lessonId → ISO date done. */
   familyModule: Record<string, string>
+  /** Optional enrichment, independent of core lesson completion and rollover. */
+  careerDone?: Record<string, string>
   /** Use the seasonal Bible lesson when one is in season. */
   preferSeasonal: boolean
   printColor: boolean

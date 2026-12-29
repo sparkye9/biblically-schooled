@@ -54,7 +54,11 @@ export function lessonsFor(learner: Learner, week: number, day: LessonDay): Dail
     applyFluencyGate(mathLesson(clampWeek(week + (a.mathOffset ?? 0)), day, a.mathGrade ?? learner.grade), (id) => done.has(id)),
   ]
   const wantsHandwriting = p.handwriting ?? (learner.grade === 'pre-k' || learner.grade === 'k')
-  const hw = wantsHandwriting ? handwritingLesson(clampWeek(week + (a.literacyOffset ?? 0)), day, literacyGrade) : null
+  // Decoding and pencil control are different skills. A young advanced reader
+  // still gets age-appropriate handwriting rather than losing that block.
+  const handwritingGrade = learner.grade === '1st' ? literacyGrade : learner.grade
+  const handwritingWeek = handwritingGrade === literacyGrade ? clampWeek(week + (a.literacyOffset ?? 0)) : week
+  const hw = wantsHandwriting ? handwritingLesson(handwritingWeek, day, handwritingGrade) : null
   if (hw) lessons.push(hw)
   if (p.languageBuilding) lessons.push(languageLesson(week, day, learner.grade, learner.name, literacyGrade))
   return p.accessSupports ? lessons.map((l) => adaptLesson(l, learner.name)) : lessons

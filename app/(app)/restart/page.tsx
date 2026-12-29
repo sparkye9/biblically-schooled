@@ -8,6 +8,7 @@ import { pathwayFor } from '@/lib/plan/day-plan'
 import { positionOf } from '@/lib/plan/schedule'
 import * as logic from '@/lib/state/logic'
 import { useStore } from '@/lib/store'
+import { RecoveryPanel } from '@/components/recovery-panel'
 import { Card, PageHeader } from '@/components/primitives'
 
 export default function RestartPage() {
@@ -65,14 +66,26 @@ export default function RestartPage() {
           onClick={() => choose('continue')}
         />
         {opts.behindBy > 0 && (
+          <details className="rounded-2xl border border-border bg-card p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Advanced: move the curriculum pointer (not recommended without checking skills)</summary>
+            <div className="mt-2">
           <Option
             Icon={FastForward}
             title="Catch up with the calendar"
             body={`Jump ahead to Week ${there.week}, Day ${there.day + 1}. Skipped lessons are NOT marked done — their skills stay “Not introduced” and come back on review days${skippedTitles.length ? ` (e.g. ${skippedTitles.join(', ')})` : ''}.`}
             onClick={() => choose('catch-up')}
           />
+          </div>
+          </details>
         )}
       </div>
+      <Card className="space-y-1 text-sm">
+        <p className="font-bold">A manageable three-session reset</p>
+        <p><b>First day:</b> Bible, a short reading check, and a hands-on math check.</p>
+        <p><b>Second day:</b> Teach one skill that needed practice for each child; keep the other core lessons short.</p>
+        <p><b>Third day:</b> Return to your current lesson and keep a 5-minute review block. No need to do every missed sheet.</p>
+      </Card>
+      <RecoveryPanel expanded />
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <HeartHandshake className="size-4 text-primary" /> Optional enrichment can wait. Bible, reading, and math are enough for a fresh start.
       </p>

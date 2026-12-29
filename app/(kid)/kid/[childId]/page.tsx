@@ -3,6 +3,7 @@
 import { use, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Check, Lock, PartyPopper, Star, Sun, Volume2 } from 'lucide-react'
+import { CAREER_LABELS, careerKey, careerProject, isCareerTrack } from '@/lib/curriculum/careers'
 import { getBibleWeek, seasonFor } from '@/lib/curriculum/bible'
 import { getLiteracyWeek, graphemesTaughtThrough } from '@/lib/curriculum/literacy'
 import { enrichmentsOf } from '@/lib/plan/schedule'
@@ -52,13 +53,21 @@ export default function KidPage({ params }: { params: Promise<{ childId: string 
   if (!child || !info) return <main className="flex min-h-dvh items-center justify-center p-6 text-center text-muted-foreground">That learner could not be found.</main>
 
   const color = child.color
-  const items = info.teaching ? info.plan.children[0].items : []
+  const allItems = info.teaching ? info.plan.children[0].items : []
+  const items = child.lowDistraction ? allItems.filter(i => i.required) : allItems
+  const requiredItems = allItems.filter(i => i.required)
+  const coreDone = requiredItems.length > 0 && requiredItems.every(i => store.completions[i.key])
   const done = items.filter((i) => store.completions[i.key]).length
   const visible = child.lowDistraction ? items.filter((i) => !store.completions[i.key]).slice(0, 1) : items
   const week = info.plan.position.week
-  const lw = getLiteracyWeek(child.adjust?.literacyGrade ?? info.learner.grade, week)
-  const letters = lw.graphemes.length ? lw.graphemes : graphemesTaughtThrough(info.learner.grade, week).slice(-8)
+  const literacyGrade = child.adjust?.literacyGrade ?? info.learner.grade
+  const literacyWeek = Math.max(1, Math.min(36, week + (child.adjust?.literacyOffset ?? 0)))
+  const lw = getLiteracyWeek(literacyGrade, literacyWeek)
+  const letters = lw.graphemes.length ? lw.graphemes : graphemesTaughtThrough(literacyGrade, literacyWeek).slice(-8)
   const bible = getBibleWeek(week)
+  const track = isCareerTrack(child.careerTrack) ? child.careerTrack : null
+  const project = track ? careerProject(track, info.learner.grade, week) : null
+  const projectKey = track ? careerKey(child.id, track, week) : null
 
   const instructionFor = (item: PlanItem) => {
     const ws = item.lesson?.worksheet ? getWorksheet(item.lesson.worksheet.id) : undefined
@@ -67,7 +76,7 @@ export default function KidPage({ params }: { params: Promise<{ childId: string 
 
   const complete = (key: string, wasDone: boolean) => {
     store.toggle(key)
-    if (!wasDone) {
+    if (!wasDone && !child.lowDistraction) {
       setCheer(true)
       setTimeout(() => setCheer(false), 1200)
     }
@@ -110,7 +119,7 @@ export default function KidPage({ params }: { params: Promise<{ childId: string 
         ) : (
           <>
             <div className="mb-5 flex items-center justify-center gap-2 rounded-3xl bg-card p-4 shadow-sm" aria-label={`${done} of ${items.length} done`}>
-              {items.map((i) => (
+              {child.lowDistraction ? <span className="text-sm font-bold">{done} of {items.length} core tasks done</span> : items.map((i) => (
                 <Star key={i.key} className="size-9" style={{ color: `var(--${color})`, fill: store.completions[i.key] ? `var(--${color})` : 'transparent', opacity: store.completions[i.key] ? 1 : 0.35 }} />
               ))}
             </div>
@@ -118,7 +127,7 @@ export default function KidPage({ params }: { params: Promise<{ childId: string 
               <div className="rounded-3xl bg-card p-8 text-center shadow-sm">
                 <PartyPopper className="mx-auto mb-3 size-14" style={{ color: `var(--${color})` }} />
                 <h2 className="font-serif text-2xl font-bold">You did it!</h2>
-                <p className="mt-1 text-muted-foreground">All your stars are filled in.</p>
+                <p className="mt-1 text-muted-foreground">{child.lowDistraction ? 'Your core work is finished.' : 'All your stars are filled in.'}</p>
               </div>
             ) : (
               <ul className="space-y-4">
@@ -140,6 +149,11 @@ export default function KidPage({ params }: { params: Promise<{ childId: string 
                         </button>
                       </div>
                       <p className="mt-3 text-lg leading-snug">{instructionFor(item)}</p>
+                      {child.lowDistraction && !isDone && item.subject === 'literacy' && (lw.words.length > 0 || letters.length > 0) && (
+                        <button type="button" onClick={() => setGame(lw.words.length ? 'words' : 'letters')} className="mt-3 rounded-xl border border-border bg-card px-4 py-3 font-bold">
+                          {lw.words.length ? 'Practice these words' : 'Practice these sounds'}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => complete(item.key, isDone)}
@@ -157,9 +171,19 @@ export default function KidPage({ params }: { params: Promise<{ childId: string 
           </>
         )}
 
-        {!game && (
-          <section className="mt-8">
-            <h2 className="mb-3 text-center font-serif text-xl font-bold">Play & practice</h2>
+        {!game && coreDone && project && projectKey && !store.welcomeBackPending && info.plan.mode !== 'minimum' && (
+          <details className="mt-5 rounded-2xl bg-card p-4">
+            <summary className="cursor-pointer font-bold">{CAREER_LABELS[track!]} practice · optional</summary>
+            <h2 className="mt-2 font-serif text-xl font-bold">{project.title}</h2>
+            <p className="mt-2">{project.task}</p>
+            <button type="button" onClick={() => speak(project.task)} className="mt-2 rounded-lg border border-border px-3 py-2 font-semibold">Read it to me</button>
+            <button type="button" aria-pressed={!!store.careerDone?.[projectKey]} onClick={() => store.toggleCareer(projectKey)} className="mt-2 block rounded-lg bg-primary px-4 py-2 font-bold text-primary-foreground">{store.careerDone?.[projectKey] ? 'Project done' : 'Mark project done'}</button>
+          </details>
+        )}
+
+        {!game && (!child.lowDistraction || coreDone || !info.teaching) && (
+          <details className="mt-6 rounded-2xl bg-card p-4" open={!child.lowDistraction || undefined}>
+            <summary className="mb-3 cursor-pointer text-center font-bold">Play & practice</summary>
             <div className="grid grid-cols-2 gap-3">
               {(
                 [
@@ -174,7 +198,7 @@ export default function KidPage({ params }: { params: Promise<{ childId: string 
                 </button>
               ))}
             </div>
-          </section>
+          </details>
         )}
       </div>
 

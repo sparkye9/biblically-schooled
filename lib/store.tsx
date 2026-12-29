@@ -53,6 +53,7 @@ interface Actions {
   addResource: (r: Omit<Resource, 'id'>) => void
   removeResource: (id: string) => void
   toggleFamilyLesson: (id: string) => void
+  toggleCareer: (key: string) => void
   setPrefs: (p: Partial<Pick<FamilyState, 'preferSeasonal' | 'printColor' | 'viewPin' | 'parentPin'>>) => void
   dismiss: (id: string) => void
   exportBackup: () => BackupFile
@@ -181,6 +182,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (familyModule[id]) delete familyModule[id]
           else familyModule[id] = todayIso
           return { ...s, familyModule }
+        }),
+      toggleCareer: (key) =>
+        update((s) => {
+          const careerDone = { ...s.careerDone }
+          if (careerDone[key]) delete careerDone[key]
+          else careerDone[key] = todayIso
+          return { ...s, careerDone }
         }),
       setPrefs: (p) => update((s) => ({ ...s, ...p })),
       dismiss: (id) => update((s) => ({ ...s, dismissed: [...new Set([...s.dismissed, id])] })),
