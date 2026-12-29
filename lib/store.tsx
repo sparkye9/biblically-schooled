@@ -5,6 +5,7 @@ import type { DayMode, Grade } from './curriculum/types'
 import type { LearnerAdjustments } from './plan/day-plan'
 import { isoDate, type WeeklySchedule } from './plan/schedule'
 import { defaultProfile, initialState } from './state/defaults'
+import { applyPace, undoRecovery } from './plan/pace'
 import * as logic from './state/logic'
 import { STORAGE_KEY, loadState, migrateLegacy, normalize } from './state/migrate'
 import type { CustomActivity, FamilyState, RestartEvent, SkillStatus, StoredChild } from './state/types'
@@ -27,7 +28,9 @@ interface Actions {
   setView: (view: string) => void
   setActiveMom: (householdId: string) => void
   toggle: (key: string) => void
-  finishDay: () => void
+  finishDay: (endToday?: boolean) => void
+  setPace: (extraDays: number[], paperDays: number[], recover: boolean) => void
+  undoRecovery: () => void
   chooseMode: (mode: DayMode, easy?: boolean) => void
   teachAnyway: () => void
   setDefaultMode: (mode: DayMode) => void
@@ -132,7 +135,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setView: (view) => update((s) => ({ ...s, currentView: view })),
       setActiveMom: (id) => update((s) => ({ ...s, activeMomHouseholdId: id, currentView: id })),
       toggle: (key) => update((s) => logic.toggleCompletion(s, key, todayIso)),
-      finishDay: () => update((s) => logic.finishDay(s, todayIso)),
+      finishDay: (endToday) => update((s) => logic.finishDay(s, todayIso, endToday)),
+      setPace: (extraDays,paperDays,recover) => update(s => applyPace(s,todayIso,extraDays,paperDays,recover)),
+      undoRecovery: () => update(undoRecovery),
       chooseMode: (mode, easy = false) => update((s) => logic.chooseMode(s, todayIso, mode, easy)),
       teachAnyway: () => update((s) => logic.teachAnyway(s, todayIso)),
       setDefaultMode: (mode) => update((s) => ({ ...s, defaultMode: mode })),

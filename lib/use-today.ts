@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { seasonFor } from './curriculum/bible'
 import { buildDayPlan, type DayPlan } from './plan/day-plan'
 import { WEEKDAY_LABELS, breakOn, enrichmentsOf, type DayKind } from './plan/schedule'
+import { paceToday } from './plan/pace'
 import * as logic from './state/logic'
 import { useStore } from './store'
 
@@ -26,6 +27,7 @@ export function useTodayPlan(): TodayInfo {
     const kind = logic.todayKind(store, todayIso)
     const { mode, easy } = logic.modeFor(store, todayIso)
     const anyway = store.todayChoice?.date === todayIso && !!store.todayChoice.anyway
+    const pacing = paceToday(store,todayIso)
     const welcomeBack = !!store.welcomeBackPending
     const index = welcomeBack ? logic.welcomeBackIndex(store.pointer) : store.pointer
     const brk = breakOn(todayIso, store.breaks)
@@ -35,7 +37,7 @@ export function useTodayPlan(): TodayInfo {
       mode,
       easy,
       learners: store.childrenInView.map((c) => logic.learnerOf(c, store)),
-      enrichment: kind === 'school' ? enrichmentsOf(scheduled) : null,
+      enrichment: kind === 'school' && !pacing?.extraBlock ? enrichmentsOf(scheduled) : null,
       date: now,
       useSeasonal: store.preferSeasonal && !!seasonFor(now),
       keyPrefix: welcomeBack ? logic.WELCOME_BACK_PREFIX : '',
@@ -49,6 +51,6 @@ export function useTodayPlan(): TodayInfo {
           : kind === 'coop'
             ? `${weekdayLabel} is co-op day`
             : `${weekdayLabel} is a rest day`
-    return { plan, kind, reason, teaching: kind === 'school' || anyway, welcomeBack, weekdayLabel }
+    return { plan, kind, reason, teaching: (kind === 'school' || anyway) && !pacing?.ended, welcomeBack, weekdayLabel }
   }, [store, todayIso, now])
 }

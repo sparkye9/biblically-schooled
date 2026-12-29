@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, MapPin, Plus, Printer, Trash2 } from 'lucide-react'
 import { getBibleWeek, unitForWeek } from '@/lib/curriculum/bible'
 import { getEnrichment } from '@/lib/curriculum/enrichment'
@@ -18,6 +18,7 @@ import {
   positionOf,
   projectedFinish,
 } from '@/lib/plan/schedule'
+import {finishAt,paceToday,upcomingBlocks} from '@/lib/plan/pace'
 import * as logic from '@/lib/state/logic'
 import { useStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -31,6 +32,7 @@ export default function WeekPage() {
   const store = useStore()
   const here = positionOf(store.pointer)
   const [week, setWeek] = useState(here.week)
+  useEffect(()=>{if(store.hydrated)setWeek(here.week)},[store.hydrated,here.week])
   const bible = getBibleWeek(week)
   const unit = unitForWeek(week)
   const enrich = getEnrichment(week)
@@ -88,7 +90,7 @@ export default function WeekPage() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-bold">
                     Day {d + 1}: {LESSON_DAY_NAMES[d]}
-                    {sd && <span className="ml-1 text-xs font-normal text-muted-foreground">· usually {WEEKDAY_LABELS[sd.i]}</span>}
+                    {sd && !store.pace && <span className="ml-1 text-xs font-normal text-muted-foreground">· usually {WEEKDAY_LABELS[sd.i]}</span>}
                   </p>
                   {log ? <Pill tone="sage">Taught {parseISO(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Pill> : isNext ? <Pill tone="gold">Up next</Pill> : null}
                 </div>
@@ -170,7 +172,7 @@ function OurPlace() {
   const here = positionOf(store.pointer)
   const cal = positionOf(calendarExpectedIndex(store.schoolYearStartDate, store.todayIso, store.schedule, store.breaks))
   const diff = cal.index - store.pointer
-  const finish = projectedFinish(store.pointer, store.todayIso, store.schedule, store.breaks)
+  const finish = store.pace ? finishAt(store.pointer,store.todayIso,store.schedule,store.breaks,store.pace.extraDays,paceToday(store,store.todayIso)?.done??0) : projectedFinish(store.pointer, store.todayIso, store.schedule, store.breaks)
   const [w, setW] = useState(here.week)
   const [d, setD] = useState<LessonDay>(here.day)
   return (
@@ -186,7 +188,7 @@ function OurPlace() {
               : diff < 0
                 ? `You’re ${-diff} lesson day${diff === -1 ? '' : 's'} ahead of the calendar.`
                 : 'Right on the calendar.'}{' '}
-            At this pace you’ll finish around <b>{parseISO(finish).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</b>.
+            At this pace you’ll finish around <b>{finish ? parseISO(finish).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : 'not yet known'}</b>.
           </p>
           <div className="mt-3 flex flex-wrap items-end gap-2 text-sm">
             <label className="grid gap-1">
@@ -221,6 +223,11 @@ function OurPlace() {
               We’re starting again…
             </Link>
           </div>
+          {store.pace && <div className="mt-3 space-y-1 rounded-xl bg-muted/50 p-3 text-sm">
+            <p className="font-bold">Upcoming shifted blocks</p>
+            {upcomingBlocks(store.pointer,store.todayIso,store.schedule,store.breaks,store.pace.extraDays,paceToday(store,store.todayIso)?.done??0).map(d=><p key={d.date}>{parseISO(d.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: {d.positions.map(p=>`W${p.week} D${p.day+1}`).join(' + ')}{store.pace!.paperDays.includes(parseISO(d.date).getDay())?' · Paper':''}</p>)}
+            {store.pace.paperDays.length>0 && <Link href="/print/dad?upcoming=1" className="mt-2 block font-semibold text-primary underline">Print the next three paper days</Link>}
+          </div>}
           <p className="mt-2 text-xs text-muted-foreground">Moving your place never marks lessons done or deletes anything.</p>
         </div>
       </div>
