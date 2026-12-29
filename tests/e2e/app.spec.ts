@@ -257,3 +257,57 @@ test('focused career setup and catch-up preserve existing records @mobile', asyn
   // No horizontal overflow on a narrow phone.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+test('recover saved partial learning, choose paper/extra days, and print level-matched packet @mobile',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-29T09:00:00'))
+  await page.goto('/')
+  await expect(page.getByText('Today’s School')).toBeVisible()
+  await page.evaluate(()=>{
+    const key='biblically-schooled-v6'
+    const s=JSON.parse(localStorage.getItem(key)!)
+    s.pointer=72
+    s.completions={'30|c-alijah|literacy':{at:'2026-10-22T12:00:00Z',date:'2026-10-22',mode:'standard'}}
+    s.dayLog={30:{date:'2026-10-22',mode:'standard',easy:false}}
+    localStorage.setItem(key,JSON.stringify(s))
+  })
+  await page.goto('/restart')
+  await expect(page.getByText(/Last recorded instruction:/)).toContainText('Week 8, Day 3')
+  await expect(page.getByText(/5 lesson blocks per week/)).toBeVisible()
+  await page.getByRole('button',{name:'Resume here & apply schedule'}).click()
+  await expect(page.getByText(/Week 8 · Day 3 of 4/)).toBeVisible()
+  await expect(page.getByRole('checkbox',{name:'Literacy done for Alijah'})).toHaveAttribute('aria-checked','true')
+  await expect(page.getByRole('button',{name:'Finish block & start next'})).toBeDisabled()
+  await expect(page.getByRole('link',{name:'Print paper packets'})).toBeVisible()
+  await page.getByRole('link',{name:'Print paper packets'}).click()
+  await expect(page.getByRole('heading',{name:/Dad’s quick start/})).toBeVisible()
+  for(const name of ['Alijah','Olori-Joy','Seraiah'])await expect(page.getByRole('heading',{name:name+'’s paper work'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:/Answer Key — Dad/})).toBeVisible()
+  const report=await page.evaluate(()=>({
+    pages:document.querySelectorAll('[data-ws-page]').length,
+    missing:document.querySelectorAll('[data-missing-picture]').length,
+    clipped:[...document.querySelectorAll<HTMLElement>('[data-ws-content]')].filter(c=>c.scrollHeight>c.clientHeight+2||c.scrollWidth>c.clientWidth+2).length
+  }))
+  expect(report.pages).toBeGreaterThanOrEqual(8)
+  expect(report.missing).toBe(0)
+  expect(report.clipped).toBe(0)
+  await page.goto('/week')
+  await expect(page.getByText('Upcoming shifted blocks')).toBeVisible()
+  await expect(page.getByRole('link',{name:'Print the next three paper days'})).toBeVisible()
+  await page.getByRole('link',{name:'Print the next three paper days'}).click()
+  await expect(page.getByText('Next paper days · 4 blocks')).toBeVisible()
+  await expect(page.getByRole('heading',{name:/Dad’s quick start/})).toHaveCount(4)
+  const batchReport=await page.evaluate(()=>({
+    missing:document.querySelectorAll('[data-missing-picture]').length,
+    clipped:[...document.querySelectorAll<HTMLElement>('[data-ws-content]')].filter(c=>c.scrollHeight>c.clientHeight+2||c.scrollWidth>c.clientWidth+2).length
+  }))
+  expect(batchReport).toEqual({missing:0,clipped:0})
+  await page.goto('/')
+  for(const name of ['Alijah','Olori-Joy','Seraiah'])for(const subject of ['Bible','Literacy','Math','Handwriting','Language']){
+    const item=page.getByRole('checkbox',{name:`${subject} done for ${name}`,exact:true})
+    if(await item.count()&&await item.getAttribute('aria-checked')!=='true')await item.click()
+  }
+  await expect(page.getByRole('button',{name:'Finish block & start next'})).toBeEnabled()
+  await page.getByRole('button',{name:'Finish block & start next'}).click()
+  await expect(page.getByText('Block 2 of 2 today')).toBeVisible()
+  await expect(page.getByText(/Week 8 · Day 4 of 4/)).toBeVisible()
+})

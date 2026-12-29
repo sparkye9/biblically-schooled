@@ -1,3 +1,4 @@
+import { paceToday, visibleLearners } from '../plan/pace'
 import { skillById } from '../curriculum/skills'
 import type { DayMode } from '../curriculum/types'
 import { lessonsFor, pathwayFor, type Learner } from '../plan/day-plan'
@@ -60,6 +61,9 @@ export const WELCOME_BACK_PREFIX = 'wb-'
  * backlog is created.
  */
 export function rollover(state: FamilyState, todayIso: string): FamilyState {
+  // With the recovery pace, partial work never rolls forward automatically.
+  // A recovered historical lesson may have a dated log but missing checkmarks.
+  if (state.pace) return state
   const log = state.dayLog[state.pointer]
   if (log && log.date < todayIso && state.pointer < TOTAL_LESSON_DAYS - 1) {
     return { ...state, pointer: state.pointer + 1 }
@@ -104,17 +108,32 @@ export function toggleCompletion(state: FamilyState, key: string, todayIso: stri
 }
 
 /** "We're done for today" — record the day and move to the next lesson now. */
-export function finishDay(state: FamilyState, todayIso: string): FamilyState {
+export function finishDay(state: FamilyState, todayIso: string, endToday = false): FamilyState {
   const { mode, easy } = modeFor(state, todayIso)
   if (state.welcomeBackPending) {
     return { ...state, welcomeBackPending: false }
+  }
+  if (state.pace) {
+    const pacing = paceToday(state,todayIso)
+    if (!pacing || pacing.ended || pacing.limit === 0) return state
+    const pos = positionOf(state.pointer)
+    const effectiveMode = easy ? 'minimum' : mode
+    const required = visibleLearners(state).flatMap(c => lessonsFor(learnerOf(c,state),pos.week,pos.day).filter(l => l.minutes[effectiveMode]>0).map(l => keyOf(state.pointer,c.id,l.subject)))
+    if (!required.length || !required.every(k => !!state.completions[k])) return state
+    const last = state.pointer === TOTAL_LESSON_DAYS-1
+    const next = Math.min(state.pointer+1,TOTAL_LESSON_DAYS-1)
+    const done = endToday || last ? pacing.limit : pacing.done+1
+    // Keep original completions and their dates; finishing is its own day log.
+    const dayLog = {...state.dayLog,[state.pointer]:{...(state.dayLog[state.pointer] ?? {date:todayIso,mode,easy}),finished:true}}
+    return {...state,dayLog,pointer:next,pace:{...state.pace,day:{date:todayIso,done},yearDone:last},
+      todayChoice:done<pacing.limit ? {date:todayIso,mode:'standard',easy:false,anyway:state.todayChoice?.anyway} : state.todayChoice}
   }
   const dayLog = { ...state.dayLog, [state.pointer]: { ...(state.dayLog[state.pointer] ?? { date: todayIso, mode, easy }), finished: true } }
   return { ...state, dayLog, pointer: Math.min(state.pointer + 1, TOTAL_LESSON_DAYS - 1) }
 }
 
 export function setPointer(state: FamilyState, index: number): FamilyState {
-  return { ...state, pointer: Math.min(Math.max(Math.round(index), 0), TOTAL_LESSON_DAYS - 1), welcomeBackPending: false }
+  return { ...state, pointer: Math.min(Math.max(Math.round(index), 0), TOTAL_LESSON_DAYS - 1), welcomeBackPending: false, pace: state.pace ? {...state.pace,yearDone:false,day:undefined} : undefined }
 }
 
 export function setSkill(state: FamilyState, childId: string, skillId: string, status: SkillStatus): FamilyState {

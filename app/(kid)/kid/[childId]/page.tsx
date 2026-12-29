@@ -8,6 +8,7 @@ import { getBibleWeek, seasonFor } from '@/lib/curriculum/bible'
 import { getLiteracyWeek, graphemesTaughtThrough } from '@/lib/curriculum/literacy'
 import { enrichmentsOf } from '@/lib/plan/schedule'
 import { buildDayPlan, type PlanItem } from '@/lib/plan/day-plan'
+import { paceToday } from '@/lib/plan/pace'
 import * as logic from '@/lib/state/logic'
 import { speak } from '@/lib/speech'
 import { useStore } from '@/lib/store'
@@ -35,18 +36,19 @@ export default function KidPage({ params }: { params: Promise<{ childId: string 
     const kind = logic.todayKind(store, store.todayIso)
     const anyway = store.todayChoice?.date === store.todayIso && !!store.todayChoice.anyway
     const { mode, easy } = logic.modeFor(store, store.todayIso)
+    const pacing = paceToday(store,store.todayIso)
     const welcomeBack = !!store.welcomeBackPending
     const plan = buildDayPlan({
       index: welcomeBack ? logic.welcomeBackIndex(store.pointer) : store.pointer,
       mode,
       easy,
       learners: [learner],
-      enrichment: kind === 'school' ? enrichmentsOf(store.schedule[store.now.getDay()]) : null,
+      enrichment: kind === 'school' && !pacing?.extraBlock ? enrichmentsOf(store.schedule[store.now.getDay()]) : null,
       date: store.now,
       useSeasonal: store.preferSeasonal && !!seasonFor(store.now),
       keyPrefix: welcomeBack ? logic.WELCOME_BACK_PREFIX : '',
     })
-    return { learner, plan, teaching: kind === 'school' || anyway }
+    return { learner, plan, teaching: (kind === 'school' || anyway) && !pacing?.ended }
   }, [child, store])
 
   if (!store.hydrated) return null

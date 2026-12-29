@@ -16,7 +16,7 @@ export function VideoDay({ week }: { week: number }) {
   const store = useStore()
   const season = store.preferSeasonal ? seasonFor(store.now) : null
   const grades = [...new Set(store.childrenInView.map((c) => logic.learnerOf(c).grade))] as Grade[]
-  const namesFor = (g: Grade) => store.childrenInView.filter((c) => logic.learnerOf(c).grade === g).map((c) => c.name)
+  const matchWeek = (offset?:number) => Math.max(1,Math.min(36,week+(offset??0)))
   const bible = videosFor(week, grades[0] ?? '1st', season).find((v) => v.subject === 'bible')
 
   return (
@@ -39,22 +39,16 @@ export function VideoDay({ week }: { week: number }) {
         </div>
       )}
 
-      {grades.map((g) => (
-        <div key={g} className="mt-4">
-          <p className="text-sm font-bold">
-            {namesFor(g).join(' & ')} <span className="font-normal text-muted-foreground">· {gradeLabel(g)}</span>
-          </p>
-          <ul className="mt-1 divide-y divide-border">
-            {videosFor(week, g, season)
-              .filter((v) => v.subject !== 'bible')
-              .map((v) => (
-                <li key={v.url}>
-                  <VideoRow v={v} />
-                </li>
-              ))}
-          </ul>
+      {store.childrenInView.map(child => {
+        const g=logic.learnerOf(child).grade
+        const literacy=videosFor(matchWeek(child.adjust?.literacyOffset),child.adjust?.literacyGrade??g,season).filter(v=>v.subject==='literacy')
+        const math=videosFor(matchWeek(child.adjust?.mathOffset),child.adjust?.mathGrade??g,season).filter(v=>v.subject==='math')
+        const science=videosFor(week,g,season).filter(v=>v.subject==='science')
+        return <div key={child.id} className="mt-4">
+          <p className="text-sm font-bold">{child.name} <span className="font-normal text-muted-foreground">· {gradeLabel(g)}</span></p>
+          <ul className="mt-1 divide-y divide-border">{[...new Map([...literacy,...math,...science].map(v=>[v.url,v])).values()].map(v=><li key={v.url}><VideoRow v={v}/></li>)}</ul>
         </div>
-      ))}
+      })}
 
       <div className="mt-4 rounded-xl bg-gold/15 p-3 text-sm">
         <p className="font-bold">Before you press play</p>

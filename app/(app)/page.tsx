@@ -24,6 +24,7 @@ import { MODE_INFO, type ChildPlan, type PlanItem } from '@/lib/plan/day-plan'
 import { useStore } from '@/lib/store'
 import { useTodayPlan } from '@/lib/use-today'
 import { sheetForIndex } from '@/lib/worksheets/daily-review'
+import {paceToday,paperToday} from '@/lib/plan/pace'
 import * as logic from '@/lib/state/logic'
 import { cn } from '@/lib/utils'
 import { Card, ChildAvatar, DoneBox, Pill, ProgressBar, Section } from '@/components/primitives'
@@ -42,6 +43,8 @@ export default function TodayPage() {
   const restart = logic.restartOptions(store, store.todayIso)
   const dateLabel = store.now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
+  const pacing=paceToday(store,store.todayIso)
+  const isPaper=paperToday(store,store.todayIso)
   const allItems = plan.children.flatMap((c) => c.items)
   const required = allItems.filter((i) => i.required)
   const doneRequired = required.filter((i) => store.completions[i.key]).length
@@ -109,10 +112,28 @@ export default function TodayPage() {
         </Card>
       )}
 
-      {!today.teaching ? (
+      {pacing && !today.welcomeBack && <Card className="space-y-2">
+        <p className="font-semibold">{pacing.ended ? store.pace?.yearDone ? 'Final curriculum block completed' : 'Today’s planned blocks are finished' : pacing.limit ? `Block ${pacing.done+1} of ${pacing.limit} today` : 'Rest / co-op day'}</p>
+        {pacing.extraBlock && !pacing.ended && <p className="text-sm">Second block: take a movement and snack break first. Teach the next core lesson, not extra worksheets for their own sake.</p>}
+        <Link href="/restart#resume-progress" className="text-sm font-semibold text-primary underline">Adjust recovery and pace</Link>
+      </Card>}
+      {pacing?.ended ? (
+        <Card className="text-center">
+          <h2 className="font-serif text-xl font-semibold">School is finished for today</h2>
+          <p className="mt-2 text-sm">{store.pace?.yearDone?'The final block is recorded. Review core skills as needed.':`Next: Week ${plan.position.week}, Day ${plan.position.day+1}. No work is skipped.`}</p>
+        </Card>
+      ) : !today.teaching ? (
         <NotSchoolToday reason={today.reason!} />
       ) : (
         <>
+          {isPaper && !today.welcomeBack && <Card className="border-primary/40">
+            <h2 className="font-serif text-lg font-semibold">Dad’s paper day</h2>
+            <p className="mt-1 text-sm">Print this block’s instructions and practice for each child. Briefly teach new material, then let them work; check together afterward.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href={`/print/dad?index=${plan.position.index}`} className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Print paper packets</Link>
+              <Link href="/week#videos" className="rounded-lg border border-border px-4 py-2 text-sm font-bold">Matching YouTube videos</Link>
+            </div>
+          </Card>}
           <ModePicker mode={mode} easy={easy} />
 
           {easy && <EasyDaySummary />}
@@ -177,12 +198,13 @@ export default function TodayPage() {
                 <CheckCircle2 className="size-5 text-primary" /> Everything is done. Well done!
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground">Done for today? Anything unchecked simply stays unchecked — nothing piles up.</p>
+              <p className="text-sm text-muted-foreground">{pacing && !today.welcomeBack ? 'Finish the required work before advancing. It stays here until you are ready.' : 'Done for today? Anything unchecked simply stays unchecked — nothing piles up.'}</p>
             )}
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={() => store.finishDay()} className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground">
-                We’re done for today
+              <button type="button" onClick={() => store.finishDay()} disabled={!!pacing && !today.welcomeBack && !allDone} className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-50">
+                {pacing && !today.welcomeBack ? pacing.done+1<pacing.limit ? 'Finish block & start next' : 'Finish block for today' : 'We’re done for today'}
               </button>
+              {pacing && !today.welcomeBack && pacing.done+1<pacing.limit && <button type="button" disabled={!allDone} onClick={()=>store.finishDay(true)} className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-bold disabled:opacity-50">Finish and skip extra today</button>}
               <Link
                 href={`/print/packet?week=${plan.position.week}&days=${plan.position.day}&children=${store.childrenInView.map((c) => c.id).join(',')}`}
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-bold"
@@ -196,7 +218,7 @@ export default function TodayPage() {
                 <Printer className="size-4" /> Daily review sheet #{sheetForIndex(store.pointer)}
               </Link>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">Tomorrow will open on the next lesson automatically once anything today is checked.</p>
+            <p className="mt-2 text-xs text-muted-foreground">{pacing ? 'The next block opens only when you finish the required work and confirm. Your saved work stays here overnight.' : 'Tomorrow will open on the next lesson automatically once anything today is checked.'}</p>
           </Card>
         </>
       )}

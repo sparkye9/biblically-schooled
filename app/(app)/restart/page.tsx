@@ -8,6 +8,7 @@ import { pathwayFor } from '@/lib/plan/day-plan'
 import { positionOf } from '@/lib/plan/schedule'
 import * as logic from '@/lib/state/logic'
 import { useStore } from '@/lib/store'
+import { PacePlanner } from '@/components/pace-planner'
 import { RecoveryPanel } from '@/components/recovery-panel'
 import { Card, PageHeader } from '@/components/primitives'
 
@@ -50,6 +51,7 @@ export default function RestartPage() {
         <p className="mt-1 text-muted-foreground">Your first day back will be set to a Minimum day (about 20 minutes). You can change it on Today.</p>
       </Card>
 
+      <PacePlanner />
       <div className="grid gap-3">
         <Option
           Icon={RotateCcw}

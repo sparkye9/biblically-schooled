@@ -121,6 +121,14 @@ export interface FamilyState {
   familyModule: Record<string, string>
   /** Optional enrichment, independent of core lesson completion and rollover. */
   careerDone?: Record<string, string>
+  /** Optional recorded-progress recovery and adjustable family pace. */
+  pace?: {
+    extraDays: number[]
+    paperDays: number[]
+    recovered?: {date:string;from:number;to:number}
+    day?: {date:string;done:number}
+    yearDone?: boolean
+  }
   /** Use the seasonal Bible lesson when one is in season. */
   preferSeasonal: boolean
   printColor: boolean

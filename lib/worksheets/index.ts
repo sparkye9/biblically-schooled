@@ -142,3 +142,16 @@ export function worksheetsForWeek(week: number, grade: Grade, subjects: PrintSub
   }
   return out
 }
+
+/** Paper-day practice for normally hands-on curriculum blocks. Generate from the
+ * same topic and level, with a separate seed; never advance a child’s level. */
+export function paperPractice(lesson: import('../curriculum/lessons').DailyLesson, attempt = 0): WorksheetSpec | null {
+  if (lesson.subject !== 'literacy' && lesson.subject !== 'math' && lesson.subject !== 'handwriting') return null
+  const direct = lesson.worksheet && getWorksheet(lesson.worksheet.id)
+  if (direct && attempt === 0) return direct
+  // Introduction-day pencil practice follows the modeled example. For young
+  // handwriting, the guided paper-day pattern is better than independent copying.
+  const generationDay = lesson.day === 0 && lesson.subject !== 'math' ? 1 : lesson.day
+  const id = `paper-w${lesson.week}-d${lesson.day}-${lesson.grade}-${lesson.subject}`
+  return {...generate({id,week:lesson.week,day:generationDay,grade:lesson.grade,subject:lesson.subject},attempt),id:`${id}-v${attempt}`,day:lesson.day}
+}
