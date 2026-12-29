@@ -85,7 +85,7 @@ test('migrates saved data from the previous app version', async ({ page }) => {
   })
   await page.goto('/')
   await expect(page.getByText('Welcome to the new Biblically Schooled.')).toBeVisible()
-  await expect(page.getByText('Zion').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Zion', exact: true })).toBeVisible()
   await page.goto('/library')
   await expect(page.getByText('Charlotte’s Web')).toBeVisible()
   expect(await page.evaluate(() => !!localStorage.getItem('biblically-schooled-v5'))).toBe(true)
@@ -154,7 +154,7 @@ test('every main page loads without errors and retired URLs redirect', async ({ 
   }
   for (const [from, to] of [['/today', '/'], ['/printables', '/print'], ['/children', '/students'], ['/planner', '/week']]) {
     await page.goto(from)
-    await expect(page).toHaveURL(new RegExp(`${to === '/' ? 'localhost:3100/$' : to}`))
+    await expect(page).toHaveURL(url => url.pathname === to)
   }
   expect(errors).toEqual([])
 })
