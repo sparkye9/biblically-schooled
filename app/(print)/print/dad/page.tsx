@@ -64,7 +64,7 @@ function DadPacket(){
       <p className="text-[13px]">Rotate: spend a few minutes with one learner, model their first problem and read directions aloud. Others read, draw or use quiet audio. Have them try the remaining problems independently when ready.</p>
       {kids.map(({child,lessons})=><div key={child.id} className="mt-3 border border-black p-2 text-[12px]">
         <p className="font-bold">{child.name}</p>
-        {lessons.filter(l=>l.subject==='literacy'||l.subject==='math').map(l=><p key={l.id}><b>{l.subject}:</b> {l.guide.teach[0]}</p>)}
+        {lessons.filter(l=>l.subject==='literacy'||l.subject==='math').map(l=><p key={l.id}><b>{l.subject}:</b> {l.guide.teach.slice(0,2).join(" ")}{l.guide.example? ` Example: ${l.guide.example}` : ""}</p>)}
       </div>)}
       <h2 className="mt-3 text-[16px] font-bold">3. Check and record (5–10 min)</h2>
       <p className="text-[13px]">Use the answer key. Ask each learner to explain one answer. Correct one mistake together; if a new skill is confusing, stop and reteach rather than guessing. Check work in Today only when it is actually done. Optional videos can support, not replace, new instruction.</p>
@@ -77,7 +77,7 @@ function DadPacket(){
         <p className="mt-2 text-[13px]">Do one task at a time. Ask a grown-up to read or show the first example. Check each box when finished.</p>
         <div className="mt-4 space-y-3 text-[14px]">
           <p>□ Bible: Draw or tell one thing you learned from the story.</p>
-          {lessons.map(l=><div key={l.id}><p className="font-bold">□ {l.subject.charAt(0).toUpperCase()+l.subject.slice(1)}: {l.title}</p><p className="text-[12px]">{l.subject==='language'?l.guide.minimum:`Complete your ${l.subject} practice page after the demonstration.`}</p></div>)}
+          {lessons.map(l=><div key={l.id}><p className="font-bold">□ {l.subject.charAt(0).toUpperCase()+l.subject.slice(1)}: {l.title}</p><p className="text-[12px]">{l.subject==='language'?'At Dad’s next check-in: '+l.guide.minimum:`Complete your ${l.subject} practice page after the demonstration.`}</p></div>)}
         </div>
         <div className="mt-4 rounded border border-black p-3 text-[13px]"><p className="font-bold">Challenge if you are ready</p>{lessons.filter(l=>l.subject==='literacy'||l.subject==='math').map(l=><p key={l.id}>{l.guide.ifMastered}</p>)}</div>
         {isCareerTrack(child.careerTrack)&&<p className="mt-3 text-[12px]"><b>Optional career activity:</b> {careerProject(child.careerTrack,learner.grade,pos.week).task}</p>}
