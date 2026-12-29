@@ -6,10 +6,11 @@ import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { getBibleWeek, unitForWeek } from '@/lib/curriculum/bible'
 import { getEnrichment } from '@/lib/curriculum/enrichment'
-import { LESSON_DAY_NAMES, type LessonDay, type PrintSubject } from '@/lib/curriculum/types'
+import { LESSON_DAY_NAMES, type Grade, type LessonDay, type PrintSubject } from '@/lib/curriculum/types'
 import { lessonsFor } from '@/lib/plan/day-plan'
 import * as logic from '@/lib/state/logic'
 import { gradeLabel, useStore } from '@/lib/store'
+import { worksheetForPaper } from '@/lib/worksheets/paper'
 import { getWorksheet } from '@/lib/worksheets'
 import type { WorksheetSpec } from '@/lib/worksheets/types'
 import { validateWorksheet } from '@/lib/worksheets/validate'
@@ -34,21 +35,23 @@ function Packet() {
   const showChecklists = q.get('checklists') === '1'
   const showKey = q.get('key') !== '0'
   const color = q.get('color') === '1'
+  const includePaper = q.get('paper') === '1'
 
   if (!store.hydrated) return <p className="p-8">Preparing your packet…</p>
   const kids = (ids.length ? store.children.filter((c) => ids.includes(c.id)) : store.childrenInView).map((c) => ({ child: c, learner: logic.learnerOf(c, store) }))
   const bible = getBibleWeek(week)
 
   // Pages per day, per child, per subject. The two Pre-K girls each get their own named copy.
-  const pages: { spec: WorksheetSpec; name: string; color: string }[] = []
+  const pages: { spec: WorksheetSpec; name: string; color: string; grade:Grade; traceWeeks?:number }[] = []
+  const seenByChild = new Map(kids.map(({child})=>[child.id,new Set<string>()]))
   for (const d of days) {
     for (const { child, learner } of kids) {
       for (const lesson of lessonsFor(learner, week, d)) {
-        if (!lesson.worksheet || !subjects.includes(lesson.worksheet.subject)) continue
-        const spec = getWorksheet(lesson.worksheet.id)
+        if (!subjects.includes(lesson.subject as PrintSubject)) continue
+        const spec = includePaper && lesson.subject!=='bible' ? worksheetForPaper(lesson,seenByChild.get(child.id)!) : lesson.worksheet?getWorksheet(lesson.worksheet.id):null
         if (!spec) continue
         if (validateWorksheet(spec).some((i) => i.level === 'error')) continue
-        pages.push({ spec, name: child.name, color: child.color })
+        pages.push({ spec, name: child.name, color: child.color,grade:learner.grade,traceWeeks:child.nameTraceWeeks })
       }
     }
   }
@@ -96,7 +99,7 @@ function Packet() {
       ))}
 
       {pages.map((p, i) => (
-        <WorksheetPage key={`${p.spec.id}-${p.name}-${i}`} spec={p.spec} studentName={p.name} accent={color ? `var(--${p.color})` : undefined} />
+        <WorksheetPage key={`${p.spec.id}-${p.name}-${i}`} spec={p.spec} studentName={p.name} studentGrade={p.grade} practiceWeek={week} traceWeeks={p.traceWeeks} accent={color ? `var(--${p.color})` : undefined} />
       ))}
 
       {showKey && keySpecs.length > 0 && <AnswerKeyPage title={`Week ${week}`} specs={keySpecs} />}

@@ -50,6 +50,8 @@ export interface StoredChild extends Child {
   active?: boolean
   /** Optional career exploration chosen by the parent; stored on this device. */
   careerTrack?: CareerTrack
+  /** Number of curriculum weeks with dotted name-writing models. */
+  nameTraceWeeks?: number
 }
 
 export const SUPPORT_OPTIONS = [

@@ -36,3 +36,6 @@ Choose zero, one or two heavier school days for a second sequential curriculum b
 
 ## Paper days
 Choose up to three school weekdays in the recovery planner. Today offers **Print paper packets** with a parent quick-start page, named learner instructions, current-level reading/math/handwriting worksheets, conditional stretch activities and answer keys. It also links to matching videos. New topics need a short demonstration, and nonreaders need directions read aloud. Use **This Week → Print the next three paper days** to print ahead; dates are forecasts, not a reason to skip unfinished blocks. Mark completed work in Today after checking it. Current video selections respect per-subject pathway and pace.
+
+## Name-writing on pages
+Every named worksheet now shows the learner’s initial and a name-writing space instead of a preprinted name. Defaults: Pre-K traces through curriculum Week 20, Kindergarten through Week 5, first grade writes independently from Week 1. After the trace period the guided line is blank. The rule uses the family curriculum week even when reading/math is adjusted to a higher grade. Change the duration in Students if needed. Daily-review sheets follow their corresponding curriculum week.

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Plus, Smile, Trash2 } from 'lucide-react'
+import { traceWeeksFor } from '@/lib/worksheets/name-writing'
 import { CAREER_LABELS, isCareerTrack } from '@/lib/curriculum/careers'
 import type { Grade } from '@/lib/curriculum/types'
 import { pathwayFor, type LearningProfile } from '@/lib/plan/day-plan'
@@ -137,6 +138,14 @@ function StudentCard({ child }: { child: StoredChild }) {
       </div>
 
       <ProfileToggles child={child} />
+      <label className="mt-4 grid gap-1 rounded-xl border border-border p-3 text-sm font-bold">
+        Trace their name on worksheets for the first
+        <select aria-label={`Name tracing weeks for ${child.name}`} value={child.nameTraceWeeks??traceWeeksFor(base)} onChange={e=>store.updateChild(child.id,{nameTraceWeeks:Number(e.target.value)})} className="rounded-lg border border-border bg-card px-3 py-2 font-normal">
+          <option value={0}>0 weeks · write independently</option>
+          {Array.from({length:36},(_,i)=>i+1).map(w=><option key={w} value={w}>{w} curriculum week{w===1?'':'s'}</option>)}
+        </select>
+        <span className="text-xs font-normal text-muted-foreground">After this, the name line is empty. The worksheet is identified by their initial, not a preprinted name.</span>
+      </label>
 
       <div className="mt-4 rounded-xl border border-border p-3">
         <label className="grid gap-1 text-sm font-bold">

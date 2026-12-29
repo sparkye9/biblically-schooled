@@ -6,7 +6,8 @@ import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, Printer } from 'lucide-react'
 import * as logic from '@/lib/state/logic'
 import { useStore } from '@/lib/store'
-import { REVIEW_SHEETS, reviewSheet, type ReviewLevel } from '@/lib/worksheets/daily-review'
+import { REVIEW_SHEETS, reviewSheet, weekForSheet, type ReviewLevel } from '@/lib/worksheets/daily-review'
+import type { Grade } from '@/lib/curriculum/types'
 import type { WorksheetSpec } from '@/lib/worksheets/types'
 import { AnswerKeyPage, WorksheetPage } from '@/components/worksheets/worksheet-page'
 
@@ -34,10 +35,10 @@ function ReviewSheets() {
   const kids = ids.length ? store.children.filter((c) => ids.includes(c.id)) : store.childrenInView
 
   // Each child's sheets in order: #from regular, #from challenge, #from+1 regular, …
-  const pages: { spec: WorksheetSpec; name: string; color: string }[] = []
+  const pages: { spec: WorksheetSpec; name: string; color: string;grade:Grade;week:number;traceWeeks?:number }[] = []
   for (const c of kids) {
     const grade = logic.learnerOf(c).grade
-    for (let n = from; n <= to; n++) for (const level of levels) pages.push({ spec: reviewSheet(grade, n, level), name: c.name, color: c.color })
+    for (let n = from; n <= to; n++) for (const level of levels) pages.push({ spec: reviewSheet(grade, n, level), name: c.name, color: c.color,grade,week:weekForSheet(n),traceWeeks:c.nameTraceWeeks })
   }
   const keySpecs = [...new Map(pages.map((p) => [p.spec.id, p.spec])).values()]
   const range = from === to ? `#${from}` : `#${from}–${to}`
@@ -57,7 +58,7 @@ function ReviewSheets() {
         <p className="w-full text-xs text-neutral-500">To make a PDF, choose “Save as PDF” as the printer. Set paper to Letter and margins to “None” or “Default”.</p>
       </div>
       {pages.map((p, i) => (
-        <WorksheetPage key={`${p.spec.id}-${p.name}-${i}`} spec={p.spec} studentName={p.name} accent={color ? `var(--${p.color})` : undefined} />
+        <WorksheetPage key={`${p.spec.id}-${p.name}-${i}`} spec={p.spec} studentName={p.name} studentGrade={p.grade} practiceWeek={p.week} traceWeeks={p.traceWeeks} accent={color ? `var(--${p.color})` : undefined} />
       ))}
       {showKey && keySpecs.length > 0 && <AnswerKeyPage title={`Daily review ${range}`} specs={keySpecs} />}
     </div>
